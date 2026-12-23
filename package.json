@@ -1,6 +1,6 @@
 {
   "name": "design-audit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Build and verify a design specimen page for a React web project",
   "license": "MIT",

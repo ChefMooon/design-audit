@@ -7,8 +7,7 @@ page; `verify` fails when the committed page is out of date.
 
 It is for React web apps only. Install it once per machine, globally, from a git
 tag, and run it inside a project. It is not listed in the project's
-`package.json` or lockfile. The repository is private and the package is not
-published to npm.
+`package.json` or lockfile. The package is not published to npm.
 
 ## Requirements
 
@@ -21,18 +20,56 @@ published to npm.
 
 | Action | Command |
 |--------|---------|
-| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.1.0"` |
+| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.0"` |
 | Check | `da --version`, `npm ls -g design-audit` |
-| Upgrade | the install command with the new tag (it replaces the old version) |
+| Upgrade | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.0"` (it replaces the old version) |
 | Roll back | the install command with the older tag |
 | Remove | `npm uninstall -g design-audit` |
 
-- The private repository is fetched with your existing GitHub credentials. No
-  token is added anywhere.
+- While the repository is private, it is fetched with your existing GitHub
+  credentials. No token is added anywhere.
 - `--allow-git=root` is required by npm 12 and accepted by npm 10.9.8.
 - Global packages belong to one Node.js installation. After switching Node
   versions with a version manager, run the install command again.
 - Tags are never moved. A fix gets a new tag.
+
+## Set up a project
+
+Run `init` in the project folder:
+
+```bash
+da init --dry-run   # show what would be written
+da init             # write the two files
+```
+
+It writes `design/specimen.config.json` and `design/specimen-content.json`. It
+never overwrites: a file that already exists is kept. When the config is kept,
+the detected values are not applied to it, and a new content file gets no
+typography rows. `--dry-run` prints the files it would write and writes nothing.
+
+| Option | Meaning |
+|--------|---------|
+| `--root <dir>` | Project folder (default: the current folder) |
+| `--output <file>` | Generated page, from the project folder (default: `docs/design-specimen.generated.html`). It must stay inside the project |
+| `--dry-run` | Show what would be written without writing |
+
+`init` refuses, and writes nothing, when:
+
+- there is no `package.json`, or `react` is not one of its dependencies or
+  devDependencies;
+- there is no `src`, `app`, `pages`, `components` or `lib` folder;
+- `design` exists and is not a real folder;
+- the page (`--output`, or the default in `docs/`) is not a file inside the
+  project, for example because `docs` is a link that leads outside.
+
+It reads the project without running its code, and detects the page title, code
+folders, CSS files, token file, theme selectors, Tailwind, built app folder, icon
+packages, SVG folders, files with inline SVGs, contrast pairs and, when
+`playwright` is listed, what to measure. It also takes the colours of the page
+around the samples (`specimenThemeMap`) from shadcn-style tokens, when
+`--background` and `--foreground` are usable colours.
+
+The result is a starting point. Read the notes it prints, then edit the two files.
 
 ## Daily use
 
@@ -55,6 +92,7 @@ exits `2`.
 
 | Command | What it does |
 |---------|--------------|
+| `da init` | Create the `design/` config and content files for a project |
 | `da build` | Generate the design specimen page |
 | `da verify` | Fail if the generated page is out of date, or a configured input has drifted |
 | `da help [command]` | Show help |
@@ -99,9 +137,12 @@ Setting `DESIGN_AUDIT_DEBUG` to `1`, `true`, `yes` or `on` has the same effect a
 ## What the project must provide
 
 - `design/specimen.config.json`: where the page is written (`output`), which CSS
-  files and code folders to read (`sources`), the token file, preflight CSS and
-  font CSS (`css`), icon packages and SVG folders (`icons`), what to measure
-  (`measure`) and the built app folder (`builtAppDir`, default `dist`).
+  files and code folders to read (`sources`), the token file and, optionally,
+  preflight CSS and font CSS (`css`), icon packages and SVG folders (`icons`), what to measure
+  (`measure`) and the built app folder (`builtAppDir`, default `dist`). Set
+  `sources.tailwindWeightClasses` to `true` to also count Tailwind weight classes
+  (`font-thin` to `font-black`) in the code files as weights in use. It is off
+  unless set; `init` sets it for a project that lists `tailwindcss`.
 - `design/specimen-content.json`: the page's text, such as its title, section
   headings, typography rows and decisions.
 - Installed dependencies (`npm ci` in the project):
@@ -115,6 +156,11 @@ Setting `DESIGN_AUDIT_DEBUG` to `1`, `true`, `yes` or `on` has the same effect a
 These packages and files are resolved from the project, using Node.js's normal
 lookup from the project folder. design-audit does not fall back to its own copies
 or to globally installed packages.
+
+## Licences of the generated page
+
+The generated page embeds the project's CSS, fonts and icons, so their licences
+apply to the page. Check them before publishing or sharing it.
 
 ## Known limits
 

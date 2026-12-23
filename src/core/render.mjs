@@ -415,8 +415,9 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     contrast: contrastById,
   };
 
-  const weightMin = weightsUsed.length ? weightsUsed[0] : 400;
-  const weightMax = weightsUsed.length ? weightsUsed[weightsUsed.length - 1] : 700;
+  const weightRange = weightsUsed.length
+    ? `${weightsUsed[0]} to ${weightsUsed[weightsUsed.length - 1]}`
+    : 'n/a';
   const sizeRange = computeSizeRange(measurements);
 
   const cssLinksHtml = (config.css?.specimenLinks || [])
@@ -662,6 +663,10 @@ ${imgs}
               </div>
             </div>`;
   }).join('\n\n');
+
+  const checkedText = content.checkedDate
+    ? `Checked ${esc(content.checkedDate)}. ${content.checkedNote || ''}`
+    : (content.checkedNote || '');
 
   const contrastSummary = renderContrastSummary(contrastResults);
   const compareGroupsJson = JSON.stringify(content.icons?.compareSection?.groups || []);
@@ -977,18 +982,18 @@ ${navHtml}
         <p>${esc(content.lead || '')}</p>
         <dl class="specimen-stats">
           <div><dt>Family</dt><dd>${esc(config.css?.primaryFontLabel || loadedFonts[0] || 'System')}</dd></div>
-          <div><dt>Weights in use</dt><dd>${weightMin} to ${weightMax}</dd></div>
+          <div><dt>Weights in use</dt><dd>${weightRange}</dd></div>
           <div><dt>Smallest to largest</dt><dd>${esc(sizeRange)}</dd></div>
           <div><dt>Colour tokens</dt><dd>${tokens.length} ${esc(config.css?.tokenPrefix || '--')}*</dd></div>
           <div><dt>UI icons</dt><dd>${uiSvgCount} SVGs + ${glyphCount} glyphs</dd></div>
-        </dl>
+        </dl>${findingsHtml ? `
         <div class="specimen-findings">
 ${findingsHtml}
-        </div>
-        <p class="specimen-checked">Checked ${esc(content.checkedDate || '')}. ${content.checkedNote || ''}</p>
+        </div>` : ''}${checkedText ? `
+        <p class="specimen-checked">${checkedText}</p>` : ''}
       </section>
 
-      <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
+${decisionsHtml ? `      <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
         <div class="specimen-chapter-head">
           <h2 id="decisions-heading">${esc(content.decisions?.heading || 'Decisions')}</h2>
           <p>${esc(content.decisions?.lead || '')}</p>
@@ -1003,7 +1008,7 @@ ${decisionsHtml}
         <textarea id="decision-text" readonly hidden rows="6" aria-label="Your decisions"></textarea>
       </section>
 
-      <section id="typography" class="specimen-chapter" aria-labelledby="typography-heading">
+` : ''}      <section id="typography" class="specimen-chapter" aria-labelledby="typography-heading">
         <div class="specimen-chapter-head">
           <h2 id="typography-heading">${esc(content.typography?.heading || 'Typography')}</h2>
           <p>${esc(content.typography?.lead || '')}</p>
@@ -1011,7 +1016,7 @@ ${decisionsHtml}
 
 ${typoSectionsHtml}
 
-        <div class="specimen-section" aria-labelledby="${esc(content.typography?.weights?.sectionId || 'sec-weights')}">
+${weightCardsHtml ? `        <div class="specimen-section" aria-labelledby="${esc(content.typography?.weights?.sectionId || 'sec-weights')}">
           <div class="specimen-section-head">
             <h3 id="${esc(content.typography?.weights?.sectionId || 'sec-weights')}">${esc(content.typography?.weights?.title || 'Weight Ramp')}</h3>
             <span>${content.typography?.weights?.meta || ''}</span>
@@ -1021,7 +1026,7 @@ ${weightCardsHtml}
           </div>
         </div>
 
-        <div class="specimen-section" aria-labelledby="sec-runtime">
+` : ''}        <div class="specimen-section" aria-labelledby="sec-runtime">
           <div class="specimen-section-head">
             <h3 id="sec-runtime">Loaded Fonts, Active Tokens &amp; Known Limits</h3>
             <span>Verified live in this browser</span>

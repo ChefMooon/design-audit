@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import { registerBuildCommand } from './commands/build.js';
+import { registerInitCommand } from './commands/init.js';
 import { registerVerifyCommand } from './commands/verify.js';
 import { installSignalHandlers } from './utils/cleanup.js';
 import { handleError, installErrorHandlers } from './utils/errorHandler.js';
@@ -31,6 +32,7 @@ export function createCli(runtimeConfig = {}) {
 
   registerBuildCommand(program);
   registerVerifyCommand(program);
+  registerInitCommand(program);
   return program;
 }
 

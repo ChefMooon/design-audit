@@ -247,7 +247,9 @@ export async function buildSpecimen(repoRoot, options = {}) {
     runtimeDefinedVars,
   );
   const hardcoded = extractHardcodedColors(cssFiles, codeFiles);
-  const weightsUsed = extractWeightsUsed(cssTexts, codeFiles);
+  const weightsUsed = extractWeightsUsed(cssTexts, codeFiles, {
+    tailwindWeightClasses: config.sources?.tailwindWeightClasses === true,
+  });
   const declaredFonts = extractDeclaredFonts([...cssFiles, ...codeFiles]);
   const missingFontsRaw = findUnloadedFonts(declaredFonts, loadedFonts);
   const unloadedFonts = opaqueFontLink ? [] : missingFontsRaw;

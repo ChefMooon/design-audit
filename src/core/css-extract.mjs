@@ -647,11 +647,15 @@ export function findUnloadedFonts(declaredFonts, loadedFonts) {
   return declaredFonts.filter((d) => !loadedLower.has(d.family.toLowerCase()));
 }
 
+// Tailwind weight names in order of weight, 100 to 900. `-` counts as part of a class name.
+const TAILWIND_WEIGHTS = ['thin', 'extralight', 'light', 'normal', 'medium', 'semibold', 'bold', 'extrabold', 'black'];
+const TAILWIND_WEIGHT_RE = new RegExp(`(?<![\\w-])font-(${TAILWIND_WEIGHTS.join('|')})(?![\\w-])`, 'g');
+
 /**
  * Extract numeric font weights from CSS `font-weight`, CSS `font:` shorthand,
- * and optionally TSX `fontWeight` props.
+ * and optionally TSX `fontWeight` props and, with `tailwindWeightClasses`, Tailwind weight classes.
  */
-export function extractWeightsUsed(cssTexts, codeFiles = []) {
+export function extractWeightsUsed(cssTexts, codeFiles = [], { tailwindWeightClasses = false } = {}) {
   const weights = new Set();
   for (const css of cssTexts) {
     const cleaned = stripCssComments(css);
@@ -668,6 +672,11 @@ export function extractWeightsUsed(cssTexts, codeFiles = []) {
     const text = stripComments(fs.readFileSync(file.absPath, 'utf8'), file.relPath);
     for (const m of text.matchAll(/\bfontWeight\s*:\s*(?:['"](\d{3})['"]|\{?\s*(\d{3})\s*\}?)/g)) {
       weights.add(Number(m[1] || m[2]));
+    }
+    if (tailwindWeightClasses) {
+      for (const m of text.matchAll(TAILWIND_WEIGHT_RE)) {
+        weights.add((TAILWIND_WEIGHTS.indexOf(m[1]) + 1) * 100);
+      }
     }
   }
   return Array.from(weights).sort((a, b) => a - b);

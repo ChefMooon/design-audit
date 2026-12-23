@@ -1,7 +1,7 @@
 # AGENTS.md
 
-design-audit is a Node.js CLI (bins `design-audit` and `da`) that builds and
-verifies a design specimen page for a React web project. Native ES modules,
+design-audit is a Node.js CLI (bins `design-audit` and `da`) that sets up, builds
+and verifies a design specimen page for a React web project. Native ES modules,
 Node.js 22 or later. Usage is in `README.md`.
 
 ## Commands
@@ -17,12 +17,12 @@ There are no lint, type-check or build scripts.
 
 - `bin/index.js`: executable entry point.
 - `src/cli.js`: Commander program and process wiring.
-- `src/commands/`: `build`, `verify` and diagnostic output.
-- `src/core/`: extraction, measurement and page rendering.
+- `src/commands/`: `init`, `build`, `verify` and diagnostic output.
+- `src/core/`: project detection for `init`, extraction, measurement and page
+  rendering.
 - `src/generators/`: atomic file writes.
 - `src/utils/`: cleanup, errors and logging.
 - `test/`: `node:test` tests.
-- `scripts/`: development scripts, not shipped.
 
 ## Rules
 
