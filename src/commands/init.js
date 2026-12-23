@@ -64,7 +64,6 @@ export async function initAction(options) {
       title: project.title,
       measure: project.measure,
       withRows: !configFile.kept,
-      tailwind: project.config.sources.tailwindWeightClasses === true,
       today: options.today,
     })),
   };

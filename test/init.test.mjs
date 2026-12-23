@@ -229,14 +229,28 @@ test('the findings show contrast failures, undefined variables and hard-coded co
   assert.match(html, /Hard-coded colours<\/a><span>1 in CSS and 0 in code/);
 });
 
-test('only measured Tailwind heading rows take their sample styles from the measurement', async () => {
+test('every measured row takes its sample styles from the measurement', async () => {
   const { buildContent } = await import('../src/core/init.mjs');
   const flagged = (options) => rowsOf(buildContent({ title: 'T', withRows: true, ...options }))
     .filter((row) => row.sampleFromMeasured)
     .map((row) => row.measureId);
-  assert.deepEqual(flagged({ measure: true, tailwind: true }), ['h1', 'h2']);
-  assert.deepEqual(flagged({ measure: true, tailwind: false }), []);
-  assert.deepEqual(flagged({ measure: false, tailwind: true }), []);
+  for (const tailwind of [true, false]) {
+    assert.deepEqual(flagged({ measure: true, tailwind }), ['body', 'h1', 'h2', 'button', 'input', 'a']);
+    assert.deepEqual(flagged({ measure: false, tailwind }), []);
+  }
+});
+
+test('the muted text pair is listed only when both its tokens exist', (t) => {
+  const pairs = (css) => {
+    const dir = makeProject(t, { 'src/index.css': css });
+    init(dir);
+    return readJson(dir, CONFIG).colours.contrastPairs;
+  };
+  assert.deepEqual(pairs(':root { --muted: #f4f4f5; --muted-foreground: #52525b; }\n'), [{
+    label: 'muted-foreground on muted', kind: 'normal',
+    lightFg: 'var(--muted-foreground)', lightBg: 'var(--muted)', darkFg: 'var(--muted-foreground)', darkBg: 'var(--muted)',
+  }]);
+  assert.deepEqual(pairs(':root { --muted-foreground: #52525b; }\n'), []);
 });
 
 test('the date of the content file can be given', async () => {
@@ -665,9 +679,9 @@ test('the generated measurement runs in the browser', async (t) => {
   assert.match(built.stdout, /Measured: 3\/6 targets/);
   const html = read(dir, 'docs/design-specimen.generated.html');
   assert.match(html, /<span>31px<\/span>/);
-  // The preflight reset makes a bare heading inherit, so its sample takes the measured styles.
-  assert.match(html, /<div style="font-size: 31px; font-weight: 700[^"]*"><h1>Page heading<\/h1><\/div>/);
-  assert.doesNotMatch(html, /<div style="[^"]*"><button type="button">/);
+  // Each measured row's sample takes the measured styles.
+  assert.match(html, /<div class="specimen-measured" style="font-size: 31px; font-weight: 700[^"]*"><h1>Page heading<\/h1><\/div>/);
+  assert.match(html, /<div class="specimen-measured" style="[^"]*"><button type="button">/);
   const verified = run('verify', '--root', dir);
   assert.equal(verified.status, 0, verified.output);
 });

@@ -20,9 +20,9 @@ tag, and run it inside a project. It is not listed in the project's
 
 | Action | Command |
 |--------|---------|
-| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.1"` |
+| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.2"` |
 | Check | `da --version`, `npm ls -g design-audit` |
-| Upgrade | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.1"` (it replaces the old version) |
+| Upgrade | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.2"` (it replaces the old version) |
 | Roll back | the install command with the older tag |
 | Remove | `npm uninstall -g design-audit` |
 
@@ -72,6 +72,14 @@ packages, SVG folders, files with inline SVGs, contrast pairs and, when
 `playwright` is listed, what to measure. It also takes the colours of the page
 around the samples (`specimenThemeMap`) from shadcn-style tokens, when
 `--background` and `--foreground` are usable colours.
+
+The contrast pairs it writes are these, each only when both tokens exist:
+
+- `foreground` on `background`;
+- `card-foreground` on `card`;
+- `primary-foreground` on `primary`;
+- `muted-foreground` on `background`;
+- `muted-foreground` on `muted`.
 
 The result is a starting point. Read the notes it prints, then edit the two files.
 
@@ -150,8 +158,11 @@ Setting `DESIGN_AUDIT_DEBUG` to `1`, `true`, `yes` or `on` has the same effect a
 - `docs/design/specimen-content.json`: the page's text, such as its title, section
   headings, typography rows and decisions. A typography row with
   `sampleFromMeasured: true` shows its sample in the size, weight, line height,
-  tracking and case measured for its `measureId`. `init` sets it on the heading
-  rows of a Tailwind project, where a bare heading has no styles of its own.
+  tracking, case and numeric style measured for its `measureId`. These apply to
+  all elements inside the sample, such as a button, heading or link. `init` sets
+  it on every measured row. The page leaves out a notes toggle that would be
+  empty, the "Where it is used" column when no token has an entry, and a nav link
+  to a section it does not have.
 - Installed dependencies (`npm ci` in the project):
   - `react`, `react-dom` and every icon package named in the config, when the
     config lists icon libraries;

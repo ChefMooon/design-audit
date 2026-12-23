@@ -21,9 +21,9 @@ function makeProject(files) {
   return dir;
 }
 
-function render({ content = {}, data = {} } = {}) {
+function render({ config = {}, content = {}, data = {} } = {}) {
   return renderSpecimenHtml({
-    config: { brand: { title: 'Acme' } },
+    config: { brand: { title: 'Acme' }, ...config },
     content,
     data: {
       tokens: [],
@@ -153,6 +153,90 @@ test('sources.tailwindWeightClasses in the config turns the class count on', asy
   }
 });
 
+test('a box without a note is left out', () => {
+  for (const content of [{}, { typography: { runtimeNote: '' }, colours: { driftNote: '' }, icons: { notes: '' } }]) {
+    const html = render({ content });
+    assert.doesNotMatch(html, /<div class="specimen-note">|sec-colours-drift|sec-icons-notes/);
+    assert.match(html, /id="font-diagnostics"[^\n]*\n {10}<\/details>/);
+  }
+});
+
+test('a note or an unreferenced asset keeps its box', () => {
+  const html = render({ content: { typography: { runtimeNote: 'Fonts.' }, colours: { driftNote: 'Drift.' }, icons: { notes: 'Icons.' } } });
+  assert.equal(html.match(/<div class="specimen-note">/g).length, 3);
+  assert.match(html, /<div class="specimen-note">Fonts\.<\/div>/);
+  assert.match(html, /<summary id="sec-colours-drift">[^\n]*\n {12}<div class="specimen-note">Drift\.<\/div>/);
+  assert.match(html, /<summary id="sec-icons-notes">[^\n]*\n {12}<div class="specimen-note">Icons\.<\/div>/);
+  const unreferenced = render({ data: { unreferencedAssets: ['a.svg'] } });
+  assert.match(unreferenced, /<summary id="sec-icons-notes">[^\n]*\n {12}<div class="specimen-note"><br \/><br \/><strong>Unreferenced files on disk \(1\):/);
+});
+
+const undefinedVar = (name) => ({ name, hasFallback: false, refs: [{ file: 'a.css', line: 1 }] });
+const token = (name) => ({ name, light: '#000000', dark: '#ffffff' });
+
+test('without a token prefix the page never says --*', () => {
+  for (const css of [undefined, {}, { tokenPrefix: '' }, { tokenPrefix: '--' }]) {
+    const html = render({ config: { css }, data: { tokens: [token('--a')], undefinedVars: [undefinedVar('--x')] } });
+    assert.ok(!html.includes('--*'));
+    assert.match(html, /<dt>Colour tokens<\/dt><dd>1<\/dd>/);
+    assert.match(html, /<h3 id="sec-colours-tokens">App Tokens<\/h3>/);
+    assert.match(html, /<span>Values bypassing the app tokens<\/span>/);
+    assert.match(html, /<p>1 CSS variable reference have no matching definition /);
+    const two = render({ config: { css }, data: { undefinedVars: [undefinedVar('--x'), undefinedVar('--y')] } });
+    assert.match(two, /<p>2 CSS variable references have no matching definition /);
+  }
+});
+
+test('a token prefix is still named', () => {
+  const html = render({ config: { css: { tokenPrefix: '--acme-' } }, data: { tokens: [token('--acme-a')], undefinedVars: [undefinedVar('--x')] } });
+  assert.match(html, /<dt>Colour tokens<\/dt><dd>1 --acme-\*<\/dd>/);
+  assert.match(html, /<h3 id="sec-colours-tokens">App Tokens \(<code>--acme-\*<\/code>\)<\/h3>/);
+  assert.match(html, /<span>Values bypassing <code>--acme-\*<\/code> tokens<\/span>/);
+  assert.match(html, /<p>1 <code>var\(--\*\)<\/code> reference have no matching definition /);
+});
+
+test('the usage column is printed only when a rendered token has an entry', () => {
+  const table = (tokenUsage) => {
+    const html = render({ content: { colours: { tokenUsage } }, data: { tokens: [token('--a'), token('--b')] } });
+    const body = html.match(/<table class="specimen-colour-table" id="colour-tokens-table">[\s\S]*?<\/table>/)[0];
+    return {
+      headers: body.match(/<th>/g).length,
+      cells: body.match(/<tr data-token=.*<\/tr>/g).map((row) => row.match(/<td[ >]/g).length),
+      named: body.includes('Where it is used'),
+    };
+  };
+  for (const usage of [undefined, {}, { '--a': '' }, { '--other': 'Elsewhere' }]) {
+    assert.deepEqual(table(usage), { headers: 3, cells: [3, 3], named: false });
+  }
+  assert.deepEqual(table({ '--b': 'Cards' }), { headers: 4, cells: [4, 4], named: true });
+});
+
+test('the nav lists only links that lead somewhere', () => {
+  const hrefs = ['#decisions', '#typography', '#sec-weights', '#sec-colours-drift', '#sec-icons-notes', '#icons', '#', '#top', 'https://example.com/', 'other.html#x'];
+  const html = render({
+    content: { nav: hrefs.map((href) => ({ href, label: 'L' })), icons: { notes: 'N' } },
+    data: { weightsUsed: [400] },
+  });
+  const nav = html.match(/<nav class="specimen-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual(
+    Array.from(nav.matchAll(/href="([^"]*)"/g), (match) => match[1]),
+    ['#typography', '#sec-weights', '#sec-icons-notes', '#icons', '#', '#top', 'https://example.com/', 'other.html#x'],
+  );
+  const none = render({ content: { nav: [{ href: '#decisions', label: 'Decisions' }] } });
+  assert.match(none, /<nav class="specimen-nav" aria-label="Sections">\n\n {8}<\/nav>/);
+});
+
+const measured = {
+  found: true, fontSize: '31px', fontWeight: '300', lineHeight: '47px', letterSpacing: '1px', textTransform: 'none', fontVariantNumeric: 'tabular-nums',
+};
+const measuredRow = (sampleHtml, extra = {}) => ({ role: 'R', measureId: 'm', sampleHtml, ...extra });
+const typography = (...rows) => ({ typography: { sections: [{ title: 'S', rows }] } });
+
+test('a page with no flagged row has no specimen-measured rule', () => {
+  const html = render({ content: typography(measuredRow('<h1>x</h1>')), data: { measurements: { m: measured } } });
+  assert.ok(!html.includes('specimen-measured'));
+});
+
 /** Browser tests borrow whatever Playwright is installed around the tool, if any. */
 async function findBrowser() {
   try {
@@ -182,11 +266,32 @@ test('in the browser an all-empty page loads without console errors', async (t) 
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await page.goto(pathToFileURL(path.join(dir, 's.html')).href);
     assert.equal(await page.locator('.specimen-findings, .specimen-checked, #decisions, #copy-decisions, .weight-grid').count(), 0);
-    await page.locator('.specimen-nav a', { hasText: 'Decisions' }).click();
+    assert.equal(await page.locator('.specimen-nav a', { hasText: 'Decisions' }).count(), 0);
     await page.locator('.specimen-nav a', { hasText: 'Icons' }).click();
     // The last script's final step marks the nav, so this proves it ran to the end.
-    assert.equal(await page.locator('.specimen-nav a[aria-current]').count(), 2);
+    assert.equal(await page.locator('.specimen-nav a[aria-current]').count(), 1);
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('in the browser a measured sample has the measured type on button, h1 and a', async (t) => {
+  const browserInfo = await findBrowser();
+  if (!browserInfo) return t.skip('no Playwright browser available');
+  const flagged = ['<button>x</button>', '<h1>x</h1>', '<a href="#top">x</a>']
+    .map((sampleHtml) => measuredRow(sampleHtml, { sampleFromMeasured: true }));
+  const dir = makeProject({ 's.html': render({ content: typography(...flagged), data: { measurements: { m: measured } } }) });
+  const browser = await browserInfo.chromium.launch(launchOptions({}));
+  try {
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(path.join(dir, 's.html')).href);
+    const styles = await page.locator('.specimen-measured > *').evaluateAll((elements) => elements.map((element) => {
+      const style = getComputedStyle(element);
+      return [element.tagName, style.fontSize, style.fontWeight, style.lineHeight, style.letterSpacing, style.fontVariantNumeric];
+    }));
+    assert.deepEqual(styles, ['BUTTON', 'H1', 'A'].map((tag) => [tag, '31px', '300', '47px', '1px', 'tabular-nums']));
   } finally {
     await browser.close();
     fs.rmSync(dir, { recursive: true, force: true });

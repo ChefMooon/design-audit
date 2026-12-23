@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.2
+
+### Changed
+
+- `init` also writes the `muted-foreground on muted` contrast pair when both
+  tokens exist. An existing config is not changed: add the pair to
+  `colours.contrastPairs` to check it.
+- `init` sets `sampleFromMeasured` on every measured typography row, not only on
+  the headings of a Tailwind project. An existing content file is not changed:
+  add `"sampleFromMeasured": true` to a row to do the same.
+
+### Fixed
+
+- A note box with no text is left out, with its drift or icon-notes section.
+- Without a token prefix, the page no longer prints `--*`.
+- The colour token table has no "Where it is used" column when no token has an
+  entry.
+- A nav link to a section that the page does not have is left out.
+- A measured type sample keeps its measured styles on buttons, headings and
+  links.
+
 ## 0.2.1 - 2026-12-23
 
 ### Changed

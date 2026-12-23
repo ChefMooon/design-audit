@@ -193,8 +193,9 @@ function renderSample(row, measurements) {
     ['line-height', m.lineHeight],
     ['letter-spacing', m.letterSpacing],
     ['text-transform', m.textTransform],
+    ['font-variant-numeric', m.fontVariantNumeric],
   ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`).join('; ');
-  return `<div style="${esc(style)}">${row.sampleHtml}</div>`;
+  return `<div class="specimen-measured" style="${esc(style)}">${row.sampleHtml}</div>`;
 }
 
 function renderTypographyRows(rows, measurements, fontSizeMismatches = [], unloadedFontsByTarget = {}) {
@@ -329,6 +330,24 @@ function buildThemeVarBlock(themeMap = {}) {
     .join('\n');
 }
 
+/** The sample's own elements (button, heading, link) would otherwise keep their browser type styles. */
+const MEASURED_SAMPLE_CSS = '.specimen-measured * { font-size: inherit !important; font-weight: inherit !important; line-height: inherit !important; letter-spacing: inherit !important; text-transform: inherit !important; font-variant-numeric: inherit !important; }';
+
+/** Filled after the page is assembled, when the ids it contains are known. */
+const NAV_PLACEHOLDER = '<!--design-audit:nav-->';
+
+/** Drop in-page links to sections this page does not have. */
+function renderNavLinks(items, html) {
+  const ids = new Set(Array.from(html.matchAll(/\sid=(["'])(.*?)\1/g), (match) => match[2]));
+  return items
+    .filter((item) => {
+      const href = String(item.href ?? '');
+      return !href.startsWith('#') || href === '#' || href === '#top' || ids.has(esc(href.slice(1)));
+    })
+    .map((item) => `          <a href="${esc(item.href)}">${esc(item.label)}</a>`)
+    .join('\n');
+}
+
 export function renderSpecimenHtml({ config, content, data, preflightCss = '' }) {
   const {
     tokens,
@@ -439,10 +458,6 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     .concat((config.css?.specimenStyles || []).map((css) => `    <style data-built-css>\n${css}\n    </style>`))
     .join('\n');
 
-  const navHtml = (content.nav || [])
-    .map((item) => `          <a href="${esc(item.href)}">${esc(item.label)}</a>`)
-    .join('\n');
-
   const hasConfiguredUnloadedFontFinding = (content.findings || []).some((group) =>
     (group.items || []).some((item) =>
       String(item.when || '').includes('unloadedFontRefs')
@@ -522,10 +537,11 @@ ${items}
     light: Object.fromEntries(tokens.map((t) => [t.name, t.light])),
     dark: Object.fromEntries(tokens.map((t) => [t.name, t.dark || t.light])),
   };
+  const hasUsage = tokens.some((t) => tokenUsage[t.name]);
   const tokenRowsHtml = tokens.map((t) => {
     const light = substituteVars(t.light, tokenMaps.light);
     const dark = substituteVars(t.dark || t.light, tokenMaps.dark);
-    return `                <tr data-token="${esc(t.name)}" data-light="${esc(t.light)}" data-dark="${esc(t.dark)}"><td><code>${esc(t.name)}</code></td>${renderSwatchCell('light', light)}${renderSwatchCell('dark', dark)}<td>${tokenUsage[t.name] || ''}</td></tr>`;
+    return `                <tr data-token="${esc(t.name)}" data-light="${esc(t.light)}" data-dark="${esc(t.dark)}"><td><code>${esc(t.name)}</code></td>${renderSwatchCell('light', light)}${renderSwatchCell('dark', dark)}${hasUsage ? `<td>${tokenUsage[t.name] || ''}</td>` : ''}</tr>`;
   }).join('\n');
 
   const undefNoFallback = undefinedVars.filter((v) => !v.hasFallback);
@@ -740,7 +756,13 @@ ${renderTypographyRows(sec.rows || [], measurements, fontSizeMismatches, unloade
     ? `<br /><br /><strong>Unreferenced files on disk (${unreferencedAssets.length}):</strong> ${unreferencedAssets.map((a) => `<code>${esc(a)}</code>`).join(', ')}.`
     : '';
 
-  return `<!doctype html>
+  const measuredCss = typoSectionsHtml.includes('class="specimen-measured"') ? `\n      ${MEASURED_SAMPLE_CSS}` : '';
+  const tokenPrefix = config.css?.tokenPrefix && config.css.tokenPrefix !== '--' ? config.css.tokenPrefix : '';
+  const runtimeNote = content.typography?.runtimeNote;
+  const driftNote = content.colours?.driftNote;
+  const iconNotes = `${content.icons?.notes || ''}${unrefAssetsNote}`;
+
+  const page = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -834,7 +856,7 @@ ${themeVarBlock}
       .specimen-flag { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--spec-warning-bg); color: var(--spec-warning-text); font-size: 10px; font-style: normal; font-weight: 700; }
       .specimen-sample { min-width: 0; align-self: center; padding: 18px 22px; overflow-wrap: anywhere; }
 
-${sampleResetsCss}
+${sampleResetsCss}${measuredCss}
 
       .specimen-stack { display: grid; gap: 8px; }
       .specimen-controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -971,7 +993,7 @@ ${decisionProposedCss}
         </div>
 
         <nav class="specimen-nav" aria-label="Sections">
-${navHtml}
+${NAV_PLACEHOLDER}
         </nav>
 
         <div id="theme-toggle" class="specimen-theme-toggle" role="radiogroup" aria-label="Color theme">
@@ -998,7 +1020,7 @@ ${navHtml}
           <div><dt>Family</dt><dd>${esc(config.css?.primaryFontLabel || loadedFonts[0] || 'System')}</dd></div>
           <div><dt>Weights in use</dt><dd>${weightRange}</dd></div>
           <div><dt>Smallest to largest</dt><dd>${esc(sizeRange)}</dd></div>
-          <div><dt>Colour tokens</dt><dd>${tokens.length} ${esc(config.css?.tokenPrefix || '--')}*</dd></div>
+          <div><dt>Colour tokens</dt><dd>${tokens.length}${tokenPrefix ? ` ${esc(tokenPrefix)}*` : ''}</dd></div>
           <div><dt>UI icons</dt><dd>${uiSvgCount} SVGs + ${glyphCount} glyphs</dd></div>
         </dl>${findingsHtml ? `
         <div class="specimen-findings">
@@ -1047,8 +1069,8 @@ ${weightCardsHtml}
           </div>
           <details class="specimen-details">
             <summary>Show loaded fonts, tokens and page limits</summary>
-            <div id="font-diagnostics" class="specimen-diagnostics">Checking loaded font faces…</div>
-            <div class="specimen-note">${content.typography?.runtimeNote || ''}</div>
+            <div id="font-diagnostics" class="specimen-diagnostics">Checking loaded font faces…</div>${runtimeNote ? `
+            <div class="specimen-note">${runtimeNote}</div>` : ''}
           </details>
         </div>
       </section>
@@ -1061,7 +1083,7 @@ ${weightCardsHtml}
 
         <div class="specimen-section" aria-labelledby="sec-colours-tokens">
           <div class="specimen-section-head">
-            <h3 id="sec-colours-tokens">App Tokens (<code>${esc(config.css?.tokenPrefix || '--')}*</code>)</h3>
+            <h3 id="sec-colours-tokens">App Tokens${tokenPrefix ? ` (<code>${esc(tokenPrefix)}*</code>)` : ''}</h3>
             <span>${tokens.length} tokens in <code>${esc(config.css?.tokenFile || 'index.css')}</code> · values read from source</span>
           </div>
           <div class="specimen-colour-table-wrap">
@@ -1070,8 +1092,8 @@ ${weightCardsHtml}
                 <tr>
                   <th>Token</th>
                   <th>Light</th>
-                  <th>Dark</th>
-                  <th>Where it is used</th>
+                  <th>Dark</th>${hasUsage ? `
+                  <th>Where it is used</th>` : ''}
                 </tr>
               </thead>
               <tbody>
@@ -1110,12 +1132,12 @@ ${extraSectionHtml}
         <div class="specimen-section" aria-labelledby="sec-colours-hardcoded">
           <div class="specimen-section-head">
             <h3 id="sec-colours-hardcoded">Undefined &amp; Hard-Coded Colours in <code>${esc(config.sources?.rootDir || 'src')}/</code></h3>
-            <span>Values bypassing <code>${esc(config.css?.tokenPrefix || '--')}*</code> tokens</span>
+            <span>Values bypassing ${tokenPrefix ? `<code>${esc(tokenPrefix)}*</code>` : 'the app'} tokens</span>
           </div>
           <div class="specimen-colour-grid">
             <div class="specimen-colour-card">
               <h4>Undefined CSS variables (${undefinedVars.length})</h4>
-              <p>${undefinedVars.length} <code>var(--*)</code> reference${undefinedVars.length === 1 ? '' : 's'} have no matching definition in configured CSS or runtime code:</p>
+              <p>${undefinedVars.length} ${tokenPrefix ? '<code>var(--*)</code>' : 'CSS variable'} reference${undefinedVars.length === 1 ? '' : 's'} have no matching definition in configured CSS or runtime code:</p>
 ${undefinedVarsContentHtml}
             </div>
             <div class="specimen-colour-card">
@@ -1126,14 +1148,14 @@ ${undefinedVarsContentHtml}
               </ul>
             </div>
           </div>
-        </div>
+        </div>${driftNote ? `
 
         <div class="specimen-section" aria-labelledby="sec-colours-drift">
           <details class="specimen-details">
             <summary id="sec-colours-drift">Show drift check command &amp; known limits</summary>
-            <div class="specimen-note">${content.colours?.driftNote || ''}</div>
+            <div class="specimen-note">${driftNote}</div>
           </details>
-        </div>
+        </div>` : ''}
       </section>
 
       <section id="icons" class="specimen-chapter" aria-labelledby="icons-heading">
@@ -1182,14 +1204,14 @@ ${(content.icons?.brandCards || []).length > 0 ? `        <div class="specimen-s
           <div class="specimen-brand-grid">
 ${brandCardsHtml}
           </div>
-        </div>` : ''}
+        </div>` : ''}${iconNotes ? `
 
         <div class="specimen-section" aria-labelledby="sec-icons-notes">
           <details class="specimen-details">
             <summary id="sec-icons-notes">Show icon specimen notes &amp; unreferenced starter assets</summary>
-            <div class="specimen-note">${content.icons?.notes || ''}${unrefAssetsNote}</div>
+            <div class="specimen-note">${iconNotes}</div>
           </details>
-        </div>
+        </div>` : ''}
       </section>
     </main>
 
@@ -1415,4 +1437,5 @@ ${brandCardsHtml}
   </body>
 </html>
 `;
+  return page.replace(NAV_PLACEHOLDER, () => renderNavLinks(content.nav || [], page));
 }

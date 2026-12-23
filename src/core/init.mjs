@@ -30,6 +30,7 @@ const CONTRAST_TOKENS = [
   ['card-foreground', 'card'],
   ['primary-foreground', 'primary'],
   ['muted-foreground', 'background'],
+  ['muted-foreground', 'muted'],
 ];
 // The colours of the page around the samples, with the tokens to take each one from.
 const CHROME_TOKENS = {
@@ -382,13 +383,11 @@ function localDate(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function buildContent({ title, measure, withRows, tailwind = false, today = new Date() }) {
+export function buildContent({ title, measure, withRows, today = new Date() }) {
   const rows = withRows
     ? SAMPLE_ROWS.map(([id, role, sampleHtml]) => ({
       role,
-      ...(measure ? { measureId: id } : {}),
-      // Tailwind's preflight makes a bare heading look like body text.
-      ...(measure && tailwind && (id === 'h1' || id === 'h2') ? { sampleFromMeasured: true } : {}),
+      ...(measure ? { measureId: id, sampleFromMeasured: true } : {}),
       sampleHtml,
     }))
     : [];

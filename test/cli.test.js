@@ -69,11 +69,11 @@ test('--help lists the build and verify commands', () => {
 });
 
 test('every version flag prints the package version', () => {
-  assert.equal(packageMetadata.version, '0.2.1');
+  assert.equal(packageMetadata.version, '0.2.2');
   for (const flag of ['--version', '-V', '-v']) {
     const result = runCli(flag);
     assert.equal(result.status, 0, flag);
-    assert.equal(result.output.trim(), '0.2.1', flag);
+    assert.equal(result.output.trim(), '0.2.2', flag);
   }
 });
 
