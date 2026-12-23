@@ -1,12 +1,13 @@
 {
-  "name": "tool-name",
+  "name": "design-audit",
   "version": "0.1.0",
-  "description": "A command-line tool",
+  "private": true,
+  "description": "Build and verify a design specimen page for a React web project",
   "license": "MIT",
   "type": "module",
-  "main": "bin/index.js",
   "bin": {
-    "tool-name": "./bin/index.js"
+    "design-audit": "bin/index.js",
+    "da": "bin/index.js"
   },
   "files": [
     "bin",
@@ -15,15 +16,34 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
     "link-local": "npm link"
   },
   "dependencies": {
+    "@babel/parser": "^7.29.0",
     "commander": "^12.0.0",
-    "env-paths": "^3.0.0",
     "picocolors": "^1.0.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.40",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }
