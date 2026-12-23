@@ -49,8 +49,8 @@ function withProject(files, body) {
     writeFiles(dir, {
       'package.json': { name: 'case', version: '1.0.0' },
       'src/index.css': ':root { --ink: #111111; }',
-      'design/specimen.config.json': projectConfig(),
-      'design/specimen-content.json': { title: 'Case' },
+      'docs/design/specimen.config.json': projectConfig(),
+      'docs/design/specimen-content.json': { title: 'Case' },
       ...files
     });
     body(dir);
@@ -69,11 +69,11 @@ test('--help lists the build and verify commands', () => {
 });
 
 test('every version flag prints the package version', () => {
-  assert.equal(packageMetadata.version, '0.2.0');
+  assert.equal(packageMetadata.version, '0.2.1');
   for (const flag of ['--version', '-V', '-v']) {
     const result = runCli(flag);
     assert.equal(result.status, 0, flag);
-    assert.equal(result.output.trim(), '0.2.0', flag);
+    assert.equal(result.output.trim(), '0.2.1', flag);
   }
 });
 
@@ -115,7 +115,7 @@ test('build and verify both honour --root, --config, --content, --output and --s
     const built = runCli('build', ...flags, '--skip-measure');
     assert.equal(built.status, 0, built.output);
     assert.match(fs.readFileSync(path.join(dir, 'out/page.html'), 'utf8'), /<h1>Alternative<\/h1>/);
-    assert.equal(fs.existsSync(path.join(dir, 'docs')), false);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'docs')), ['design']);
 
     const verified = runCli('verify', ...flags, '--skip-measure');
     assert.equal(verified.status, 0, verified.output);
@@ -131,14 +131,14 @@ test('build --dry-run writes nothing', () => {
     const planned = runCli('build', '--root', dir, '--dry-run');
     assert.equal(planned.status, 0, planned.output);
     assert.match(planned.stdout, /design-audit build --dry-run: would create /);
-    assert.equal(fs.existsSync(path.join(dir, 'docs')), false);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'docs')), ['design']);
 
     writeFiles(dir, { 'docs/s.html': 'stale' });
     const update = runCli('build', '--root', dir, '--dry-run');
     assert.equal(update.status, 0, update.output);
     assert.match(update.stdout, /design-audit build --dry-run: would update /);
     assert.equal(fs.readFileSync(path.join(dir, 'docs/s.html'), 'utf8'), 'stale');
-    assert.deepEqual(fs.readdirSync(path.join(dir, 'docs')), ['s.html']);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'docs')), ['design', 's.html']);
   });
 });
 
@@ -159,7 +159,7 @@ test('usage errors exit 2 and write nothing', () => {
       assert.match(result.output, message);
       assert.doesNotMatch(result.output, /outputHelp/);
     }
-    assert.equal(fs.existsSync(path.join(dir, 'docs')), false);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'docs')), ['design']);
   });
 });
 

@@ -10,8 +10,8 @@ import { logDiagnostics } from './report.js';
 export function addProjectOptions(command) {
   return command
     .option('--root <dir>', 'Project folder (default: the current folder)')
-    .option('--config <file>', 'Config file, from the project folder (default: design/specimen.config.json)')
-    .option('--content <file>', 'Content file, from the project folder (default: design/specimen-content.json)')
+    .option('--config <file>', 'Config file, from the project folder (default: docs/design/specimen.config.json)')
+    .option('--content <file>', 'Content file, from the project folder (default: docs/design/specimen-content.json)')
     .option('--output <file>', 'Generated page, from the project folder (default: "output" in the config)')
     .option('--skip-measure', 'Do not measure the built app in a browser')
     .allowExcessArguments(false);

@@ -138,15 +138,15 @@ test('sources.tailwindWeightClasses in the config turns the class count on', asy
     css: { specimenLinks: ['../src/index.css'] },
   });
   const dir = makeProject({
-    'design/off.json': config({}),
-    'design/on.json': config({ tailwindWeightClasses: true }),
-    'design/specimen-content.json': { title: 'Case' },
+    'docs/design/off.json': config({}),
+    'docs/design/on.json': config({ tailwindWeightClasses: true }),
+    'docs/design/specimen-content.json': { title: 'Case' },
     'src/a.jsx': "export default 'font-light font-bold';\n",
   });
   try {
-    const off = await buildSpecimen(dir, { configPath: 'design/off.json', skipMeasure: true });
+    const off = await buildSpecimen(dir, { configPath: 'docs/design/off.json', skipMeasure: true });
     assert.match(off.html, /<dt>Weights in use<\/dt><dd>n\/a<\/dd>/);
-    const on = await buildSpecimen(dir, { configPath: 'design/on.json', skipMeasure: true });
+    const on = await buildSpecimen(dir, { configPath: 'docs/design/on.json', skipMeasure: true });
     assert.match(on.html, /<dt>Weights in use<\/dt><dd>300 to 700<\/dd>/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

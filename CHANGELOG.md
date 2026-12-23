@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.1
+
+### Changed
+
+- The default location of the config and content files is now `docs/design/`.
+  Move both files there by hand (`git mv`), or delete them and run `init` again.
+  `--config` and `--content` still take any path.
+
+### Fixed
+
+- `init` refuses a `docs` link that points at the project folder itself.
+- In a Tailwind project, the heading samples of a new content file show the
+  measured type styles instead of body text. An existing content file is not
+  changed: add `"sampleFromMeasured": true` to a row to do the same.
+
 ## 0.2.0 - 2026-12-23
 
 ### Added

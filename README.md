@@ -20,9 +20,9 @@ tag, and run it inside a project. It is not listed in the project's
 
 | Action | Command |
 |--------|---------|
-| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.0"` |
+| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.1"` |
 | Check | `da --version`, `npm ls -g design-audit` |
-| Upgrade | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.0"` (it replaces the old version) |
+| Upgrade | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.2.1"` (it replaces the old version) |
 | Roll back | the install command with the older tag |
 | Remove | `npm uninstall -g design-audit` |
 
@@ -42,10 +42,11 @@ da init --dry-run   # show what would be written
 da init             # write the two files
 ```
 
-It writes `design/specimen.config.json` and `design/specimen-content.json`. It
-never overwrites: a file that already exists is kept. When the config is kept,
-the detected values are not applied to it, and a new content file gets no
-typography rows. `--dry-run` prints the files it would write and writes nothing.
+It writes `docs/design/specimen.config.json` and
+`docs/design/specimen-content.json`. It never overwrites: a file that already
+exists is kept. When the config is kept, the detected values are not applied to
+it, and a new content file gets no typography rows. `--dry-run` prints the
+files it would write and writes nothing.
 
 | Option | Meaning |
 |--------|---------|
@@ -58,9 +59,12 @@ typography rows. `--dry-run` prints the files it would write and writes nothing.
 - there is no `package.json`, or `react` is not one of its dependencies or
   devDependencies;
 - there is no `src`, `app`, `pages`, `components` or `lib` folder;
-- `design` exists and is not a real folder;
+- `docs` exists and is not a folder inside the project (a link to a folder
+  inside the project is fine);
+- `docs/design` exists and is not a real folder (a link is refused), or would
+  not be inside the project;
 - the page (`--output`, or the default in `docs/`) is not a file inside the
-  project, for example because `docs` is a link that leads outside.
+  project.
 
 It reads the project without running its code, and detects the page title, code
 folders, CSS files, token file, theme selectors, Tailwind, built app folder, icon
@@ -92,7 +96,7 @@ exits `2`.
 
 | Command | What it does |
 |---------|--------------|
-| `da init` | Create the `design/` config and content files for a project |
+| `da init` | Create the `docs/design/` config and content files for a project |
 | `da build` | Generate the design specimen page |
 | `da verify` | Fail if the generated page is out of date, or a configured input has drifted |
 | `da help [command]` | Show help |
@@ -106,8 +110,8 @@ Options of `build` and `verify`:
 | Option | Meaning |
 |--------|---------|
 | `--root <dir>` | Project folder (default: the current folder) |
-| `--config <file>` | Config file, from the project folder (default: `design/specimen.config.json`) |
-| `--content <file>` | Content file, from the project folder (default: `design/specimen-content.json`) |
+| `--config <file>` | Config file, from the project folder (default: `docs/design/specimen.config.json`) |
+| `--content <file>` | Content file, from the project folder (default: `docs/design/specimen-content.json`) |
 | `--output <file>` | Generated page, from the project folder (default: `output` in the config) |
 | `--skip-measure` | Do not measure the built app in a browser |
 | `--dry-run` | `build` only: show what would change without writing |
@@ -136,15 +140,18 @@ Setting `DESIGN_AUDIT_DEBUG` to `1`, `true`, `yes` or `on` has the same effect a
 
 ## What the project must provide
 
-- `design/specimen.config.json`: where the page is written (`output`), which CSS
+- `docs/design/specimen.config.json`: where the page is written (`output`), which CSS
   files and code folders to read (`sources`), the token file and, optionally,
   preflight CSS and font CSS (`css`), icon packages and SVG folders (`icons`), what to measure
   (`measure`) and the built app folder (`builtAppDir`, default `dist`). Set
   `sources.tailwindWeightClasses` to `true` to also count Tailwind weight classes
   (`font-thin` to `font-black`) in the code files as weights in use. It is off
   unless set; `init` sets it for a project that lists `tailwindcss`.
-- `design/specimen-content.json`: the page's text, such as its title, section
-  headings, typography rows and decisions.
+- `docs/design/specimen-content.json`: the page's text, such as its title, section
+  headings, typography rows and decisions. A typography row with
+  `sampleFromMeasured: true` shows its sample in the size, weight, line height,
+  tracking and case measured for its `measureId`. `init` sets it on the heading
+  rows of a Tailwind project, where a bare heading has no styles of its own.
 - Installed dependencies (`npm ci` in the project):
   - `react`, `react-dom` and every icon package named in the config, when the
     config lists icon libraries;

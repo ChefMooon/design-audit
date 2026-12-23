@@ -6,8 +6,9 @@ import { extractPackageIconImports } from './icons-extract.mjs';
 // Reads the target project and works out its config and content files. Nothing is written
 // here, and no project code is imported or run.
 
-export const CONFIG_PATH = 'design/specimen.config.json';
-export const CONTENT_PATH = 'design/specimen-content.json';
+export const DESIGN_DIR = 'docs/design';
+export const CONFIG_PATH = `${DESIGN_DIR}/specimen.config.json`;
+export const CONTENT_PATH = `${DESIGN_DIR}/specimen-content.json`;
 const DEFAULT_OUTPUT = 'docs/design-specimen.generated.html';
 
 const OTHER_CODE_DIRS = ['app', 'components', 'lib', 'pages'];
@@ -241,9 +242,16 @@ export function inspectProject(repoRoot, { output } = {}) {
     : OTHER_CODE_DIRS.filter((dir) => isDirectory(path.join(repoRoot, dir)));
   if (codeDirs.length === 0) throw new Error('No code folder found (src, app, pages, components or lib).');
 
-  const designDir = path.join(repoRoot, 'design');
+  const docsDir = path.join(repoRoot, 'docs');
+  if (pathExists(docsDir) && (!isDirectory(docsDir) || pathInside(repoRoot, docsDir) === null)) {
+    throw new Error('"docs" exists and is not a folder inside the project.');
+  }
+  const designDir = path.join(repoRoot, DESIGN_DIR);
   if (pathExists(designDir) && !fs.lstatSync(designDir).isDirectory()) {
-    throw new Error('"design" exists and is not a real folder.');
+    throw new Error(`"${DESIGN_DIR}" exists and is not a real folder.`);
+  }
+  if (pathInside(repoRoot, designDir) === null) {
+    throw new Error(`"${DESIGN_DIR}" is not inside the project.`);
   }
 
   const outputPath = storedPath(repoRoot, path.resolve(repoRoot, output ?? DEFAULT_OUTPUT));
@@ -374,9 +382,15 @@ function localDate(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function buildContent({ title, measure, withRows, today = new Date() }) {
+export function buildContent({ title, measure, withRows, tailwind = false, today = new Date() }) {
   const rows = withRows
-    ? SAMPLE_ROWS.map(([id, role, sampleHtml]) => ({ role, ...(measure ? { measureId: id } : {}), sampleHtml }))
+    ? SAMPLE_ROWS.map(([id, role, sampleHtml]) => ({
+      role,
+      ...(measure ? { measureId: id } : {}),
+      // Tailwind's preflight makes a bare heading look like body text.
+      ...(measure && tailwind && (id === 'h1' || id === 'h2') ? { sampleFromMeasured: true } : {}),
+      sampleHtml,
+    }))
     : [];
   return {
     title,

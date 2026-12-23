@@ -53,7 +53,7 @@ function makeSecondProjectFixture() {
   fs.mkdirSync(path.join(dir, 'src/assets/icons'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'src/components'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'public'), { recursive: true });
-  fs.mkdirSync(path.join(dir, 'design'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs/design'), { recursive: true });
 
   fs.writeFileSync(
     path.join(dir, 'src/theme.css'),
@@ -130,7 +130,7 @@ export function Sample() {
   fs.writeFileSync(path.join(dir, 'public/unused-starter.svg'), '<svg></svg>', 'utf8');
 
   fs.writeFileSync(
-    path.join(dir, 'design/specimen.config.json'),
+    path.join(dir, 'docs/design/specimen.config.json'),
     JSON.stringify({
       output: 'docs/specimen.generated.html',
       storagePrefix: 'acme-specimen',
@@ -181,7 +181,7 @@ export function Sample() {
   );
 
   fs.writeFileSync(
-    path.join(dir, 'design/specimen-content.json'),
+    path.join(dir, 'docs/design/specimen-content.json'),
     JSON.stringify({
       title: 'Acme Specimen',
       lead: 'Second fixture project.',
@@ -404,7 +404,7 @@ test('diffLines returns empty string on equal content', () => {
 test('render resolves lowWeightHeadingNames, applies is-full-width, and uses glyph caption', async () => {
   const dir = makeSecondProjectFixture();
   try {
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.findings[0].items.push({
       when: 'counts.lowWeightHeadings > 0',
@@ -456,7 +456,7 @@ test('render resolves lowWeightHeadingNames, applies is-full-width, and uses gly
 test('verifySpecimen catches hand-listed SVG path drift and CSS width overrides on auto-extracted SVGs', async () => {
   const dir = makeSecondProjectFixture();
   try {
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.icons.inlineHandListed.push({
       name: 'Sample hand-listed',
@@ -496,7 +496,7 @@ test('darkHardcodedFailureDetails follows partial CSS fixes and ignores other gr
     const cssPath = path.join(dir, 'src/theme.css');
     fs.appendFileSync(cssPath, '\n.bad-a { color: #1e293b; }\n.bad-b { color: #1e293b; }\n.other-fail { color: #1e293b; }\n', 'utf8');
 
-    const configPath = path.join(dir, 'design/specimen.config.json');
+    const configPath = path.join(dir, 'docs/design/specimen.config.json');
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     config.colours.contrastPairs.push(
       { id: 'badA', findingGroup: 'dark-hardcoded', label: 'Bad A', lightFg: { selector: '.bad-a', prop: 'color' }, lightBg: '#ffffff', darkFg: { selector: '.bad-a', prop: 'color' }, darkBg: 'var(--acme-surface)', kind: 'normal' },
@@ -505,7 +505,7 @@ test('darkHardcodedFailureDetails follows partial CSS fixes and ignores other gr
     );
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
 
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.findings[0].items.push({
       when: 'counts.darkHardcodedFailures > 0',
@@ -536,7 +536,7 @@ test('dynamic typography flags/notes clear when CSS fixes issues and glyph cards
     const cssPath = path.join(dir, 'src/theme.css');
     fs.appendFileSync(cssPath, '\n.bad-font { font-family: MissingSans, sans-serif; font-size: 12px; }\n.hero-title { font-weight: 400; }\n', 'utf8');
 
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.typography.sections[0].rows.push(
       { role: 'Hero Role', flagIfLowWeight: true, classes: ['.hero-title'], measureId: 'hero-title', sampleHtml: '<h1>H</h1>' },
@@ -561,7 +561,7 @@ test('dynamic typography flags/notes clear when CSS fixes issues and glyph cards
     });
     fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
 
-    const configPath = path.join(dir, 'design/specimen.config.json');
+    const configPath = path.join(dir, 'docs/design/specimen.config.json');
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     const fontCssPath = path.join(dir, 'src/font.css');
     fs.writeFileSync(fontCssPath, "@font-face { font-family: 'Acme Sans'; src: url(x.woff2); }", 'utf8');
@@ -652,7 +652,7 @@ test('runtime-defined CSS vars are ignored and undefined vars separate fallback 
 test('empty icon sections are hidden and all-passing contrast shows explicit summary text', async () => {
   const dir = makeSecondProjectFixture();
   try {
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.icons.glyphs = [];
     content.icons.brandCards = [];
@@ -660,7 +660,7 @@ test('empty icon sections are hidden and all-passing contrast shows explicit sum
     content.icons.inlineHandListed = [];
     fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
 
-    const configPath = path.join(dir, 'design/specimen.config.json');
+    const configPath = path.join(dir, 'docs/design/specimen.config.json');
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     config.icons.svgDirectories = [];
     config.icons.inlineAutoExtractFiles = [];
@@ -697,7 +697,7 @@ test('unloaded webfonts are auto-reported as Broken without firing for system st
     const linked = extractLinkedFonts(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
     assert.deepEqual(linked, ['Linked Mono']);
 
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.findings = [];
     fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
@@ -766,7 +766,7 @@ test('icon package and svg directory headings fall back to label when title is o
 test('contrast table wrapper hides while folded when zero contrast pairs fail', async () => {
   const dir = makeSecondProjectFixture();
   try {
-    const configPath = path.join(dir, 'design/specimen.config.json');
+    const configPath = path.join(dir, 'docs/design/specimen.config.json');
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     config.colours.contrastPairs = [
       { id: 'bodyText', label: 'Body on canvas', lightFg: 'var(--acme-text)', lightBg: 'var(--acme-canvas)', darkFg: 'var(--acme-text)', darkBg: 'var(--acme-canvas)', kind: 'normal' },
@@ -784,7 +784,7 @@ test('contrast table wrapper hides while folded when zero contrast pairs fail', 
 test('missing fontCssFiles and preflightPath are reported and fail verifySpecimen', async () => {
   const dir = makeSecondProjectFixture();
   try {
-    const configPath = path.join(dir, 'design/specimen.config.json');
+    const configPath = path.join(dir, 'docs/design/specimen.config.json');
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     config.css.fontCssFiles = ['node_modules/missing-font-pkg/index.css'];
     config.css.preflightPath = 'node_modules/missing-tailwind/preflight.css';
@@ -885,7 +885,7 @@ test('checkBuiltAppFreshness flags dist older than source', () => {
 test('renderSpecimenHtml avoids empty id/aria-labelledby and buildSpecimen reports unknown content keys', async () => {
   const dir = makeSecondProjectFixture();
   try {
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.typography.sections = [
       { id: 'sec-alpha', title: 'Alpha', rows: [] },
@@ -919,7 +919,7 @@ test('point 1: samples use the built app CSS when useBuiltCss is true', async ()
       '<!doctype html><html><head><link rel="stylesheet" href="/assets/index-abc123.css" /></head><body></body></html>',
       'utf8',
     );
-    const configPath = path.join(dir, 'design/specimen.config.json');
+    const configPath = path.join(dir, 'docs/design/specimen.config.json');
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     config.css.useBuiltCss = true;
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
@@ -981,7 +981,7 @@ test('point 3: font detection handles @fontsource imports, Bunny/Fontshare links
       '<!doctype html><html><head><link rel="stylesheet" href="https://use.typekit.net/abc123.css" /></head><body></body></html>',
       'utf8',
     );
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.findings = [];
     fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
@@ -1026,7 +1026,7 @@ test('point 6: primaryFontLabel takes precedence, and compound/invalid when expr
   try {
     const first = await buildSpecimen(dir, { skipMeasure: true });
     assert.match(first.html, /<dt>Family<\/dt><dd>Acme Sans<\/dd>/);
-    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const contentPath = path.join(dir, 'docs/design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.findings = [{
       group: 'Broken',
@@ -1057,13 +1057,13 @@ function makeProject({ config = {}, content = {}, files = {} } = {}) {
   return makeFiles({
     'package.json': { name: 'case', version: '1.0.0' },
     'src/index.css': ':root { --ink: #111111; }',
-    'design/specimen.config.json': {
+    'docs/design/specimen.config.json': {
       output: 'docs/s.html',
       sources: { cssFiles: ['src/index.css'], codeDirs: ['src'] },
       css: { tokenFile: 'src/index.css', specimenLinks: ['../src/index.css'] },
       ...config,
     },
-    'design/specimen-content.json': { title: 'Case', ...content },
+    'docs/design/specimen-content.json': { title: 'Case', ...content },
     ...files,
   });
 }
@@ -1149,7 +1149,7 @@ test('in the browser the chevron preview rotates and a failing pair stays visibl
   if (!browserInfo) return t.skip('no Playwright browser available');
   const chevron = (d) => `<svg width="16" height="16" viewBox="0 0 16 16"><path d="${d}"/></svg>`;
   const dir = contrastProject();
-  const contentPath = path.join(dir, 'design/specimen-content.json');
+  const contentPath = path.join(dir, 'docs/design/specimen-content.json');
   fs.writeFileSync(contentPath, JSON.stringify({
     title: 'Case',
     icons: {

@@ -27,7 +27,7 @@ There are no lint, type-check or build scripts.
 ## Rules
 
 - `src/` stays free of project-specific names. Anything specific to a consumer
-  belongs in that project's `design/` config and content files.
+  belongs in that project's `docs/design/` config and content files.
 - Packages and files of the target project are resolved from the project, never
   from this package.
 - Do not add package scripts that run on install (`build`, `prepare`, `prepack`,

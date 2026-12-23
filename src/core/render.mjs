@@ -183,6 +183,20 @@ export function swapIcon(original, target, rotate, index) {
   return icon;
 }
 
+/** The row's sample, in the measured type styles when the row asks for them. */
+function renderSample(row, measurements) {
+  const m = measurements[row.measureId];
+  if (!row.sampleFromMeasured || !m?.found) return row.sampleHtml;
+  const style = [
+    ['font-size', m.fontSize],
+    ['font-weight', m.fontWeight],
+    ['line-height', m.lineHeight],
+    ['letter-spacing', m.letterSpacing],
+    ['text-transform', m.textTransform],
+  ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`).join('; ');
+  return `<div style="${esc(style)}">${row.sampleHtml}</div>`;
+}
+
 function renderTypographyRows(rows, measurements, fontSizeMismatches = [], unloadedFontsByTarget = {}) {
   const mismatchById = new Map(fontSizeMismatches.map((m) => [m.id, m]));
   return rows.map((row) => {
@@ -257,7 +271,7 @@ function renderTypographyRows(rows, measurements, fontSizeMismatches = [], unloa
                 <div class="specimen-spec">${chipLines.join('')}</div>
               </div>
               <div class="specimen-sample">
-                ${row.sampleHtml}${extraNoteHtml}
+                ${renderSample(row, measurements)}${extraNoteHtml}
               </div>
             </div>`;
   }).join('\n\n');

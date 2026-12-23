@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildContent, CONFIG_PATH, CONTENT_PATH, inspectProject, pathExists } from '../core/init.mjs';
+import { buildContent, CONFIG_PATH, CONTENT_PATH, DESIGN_DIR, inspectProject, pathExists } from '../core/init.mjs';
 import { logger } from '../utils/logger.js';
 
 const toJsonText = (value) => `${JSON.stringify(value, null, 2)}\n`;
@@ -12,15 +12,17 @@ const toJsonText = (value) => `${JSON.stringify(value, null, 2)}\n`;
 function writeNewFiles(repoRoot, files) {
   const pending = files.filter((file) => !file.kept);
   if (pending.length === 0) return;
-  const designDir = path.join(repoRoot, 'design');
   const created = [];
-  let createdDir = false;
+  const createdDirs = []; // innermost first
   try {
-    try {
-      fs.mkdirSync(designDir);
-      createdDir = true;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
+    for (const rel of [path.dirname(DESIGN_DIR), DESIGN_DIR]) {
+      const dir = path.join(repoRoot, rel);
+      try {
+        fs.mkdirSync(dir);
+        createdDirs.unshift(dir);
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+      }
     }
     for (const file of pending) {
       const target = path.join(repoRoot, file.rel);
@@ -41,7 +43,9 @@ function writeNewFiles(repoRoot, files) {
     }
   } catch (error) {
     for (const target of created) fs.rmSync(target, { force: true });
-    if (createdDir && fs.readdirSync(designDir).length === 0) fs.rmdirSync(designDir);
+    for (const dir of createdDirs) {
+      if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+    }
     throw error;
   }
 }
@@ -60,6 +64,7 @@ export async function initAction(options) {
       title: project.title,
       measure: project.measure,
       withRows: !configFile.kept,
+      tailwind: project.config.sources.tailwindWeightClasses === true,
       today: options.today,
     })),
   };
@@ -88,7 +93,7 @@ export async function initAction(options) {
 
 export function registerInitCommand(program) {
   program.command('init')
-    .description('Create the design/ config and content files for a project')
+    .description('Create the docs/design/ config and content files for a project')
     .option('--root <dir>', 'Project folder (default: the current folder)')
     .option('--output <file>', 'Generated page, from the project folder (default: docs/design-specimen.generated.html)')
     .option('--dry-run', 'Show what would be written without writing')

@@ -105,14 +105,14 @@ function makeProject(dir, { measure = false, files = {} } = {}) {
     'package.json': { name: 'fixture', version: '1.0.0' },
     'src/index.css': ':root { --ink: #111111; }\np { color: var(--ink); }',
     'src/App.tsx': "import { Foo } from 'fixture-icons';\nexport const App = () => <p><Foo size={18} /></p>;\n",
-    'design/specimen.config.json': {
+    'docs/design/specimen.config.json': {
       output: 'docs/s.html',
       sources: { cssFiles: ['src/index.css'], codeDirs: ['src'] },
       css: { tokenFile: 'src/index.css', specimenLinks: ['../src/index.css'] },
       icons: { libraries: [{ id: 'fixture', packageName: 'fixture-icons', title: 'Fixture icons' }] },
       ...(measure ? { measure: { targets: [{ id: 'body', selector: 'p' }] } } : {})
     },
-    'design/specimen-content.json': {
+    'docs/design/specimen-content.json': {
       title: 'Fixture',
       typography: { sections: [{ title: 'Type', rows: [{ role: 'Body', measureId: 'body', sampleHtml: '' }] }] }
     },

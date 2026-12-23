@@ -191,8 +191,8 @@ function findUnlistedInlineSvgFiles(repoRoot, config, autoFiles, handListed) {
 }
 
 export async function buildSpecimen(repoRoot, options = {}) {
-  const configPath = path.resolve(repoRoot, options.configPath || 'design/specimen.config.json');
-  const contentPath = path.resolve(repoRoot, options.contentPath || 'design/specimen-content.json');
+  const configPath = path.resolve(repoRoot, options.configPath || 'docs/design/specimen.config.json');
+  const contentPath = path.resolve(repoRoot, options.contentPath || 'docs/design/specimen-content.json');
   const config = readJson(configPath);
   const content = readJson(contentPath);
   const outputPath = path.resolve(repoRoot, options.outputPath || config.output);
@@ -426,7 +426,7 @@ export async function buildSpecimen(repoRoot, options = {}) {
 }
 
 export async function verifySpecimen(repoRoot, options = {}) {
-  const configPath = path.resolve(repoRoot, options.configPath || 'design/specimen.config.json');
+  const configPath = path.resolve(repoRoot, options.configPath || 'docs/design/specimen.config.json');
   const config = readJson(configPath);
   const staleIssues = [];
   if (needsBuiltApp(repoRoot, config, options)) {

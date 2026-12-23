@@ -10,8 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchOptions } from '../src/core/measure.mjs';
 
 const cliPath = fileURLToPath(new URL('../bin/index.js', import.meta.url));
-const CONFIG = 'design/specimen.config.json';
-const CONTENT = 'design/specimen-content.json';
+const CONFIG = 'docs/design/specimen.config.json';
+const CONTENT = 'docs/design/specimen-content.json';
 const linkType = process.platform === 'win32' ? 'junction' : 'dir';
 
 function run(...args) {
@@ -129,13 +129,14 @@ test('a Vite, Tailwind and lucide project is detected, then builds and verifies 
   const dir = makeProject(t, viteProject());
   const before = snapshot(dir);
   const result = init(dir);
-  assert.match(result.stdout, /wrote design\/specimen\.config\.json/);
-  assert.match(result.stdout, /wrote design\/specimen-content\.json/);
+  assert.match(result.stdout, /wrote docs\/design\/specimen\.config\.json/);
+  assert.match(result.stdout, /wrote docs\/design\/specimen-content\.json/);
   assert.match(result.stdout, /npm run build[\s\S]*da build/);
   assert.match(result.stdout, /build\/web has no index\.html/);
 
   const after = snapshot(dir);
-  delete after['design/'];
+  delete after['docs/'];
+  delete after['docs/design/'];
   delete after[CONFIG];
   delete after[CONTENT];
   assert.deepEqual(after, before);
@@ -226,6 +227,16 @@ test('the findings show contrast failures, undefined variables and hard-coded co
   assert.match(html, /Dark theme contrast failures: 1</);
   assert.match(html, /Undefined CSS variables: 1<\/a><span>--gone</);
   assert.match(html, /Hard-coded colours<\/a><span>1 in CSS and 0 in code/);
+});
+
+test('only measured Tailwind heading rows take their sample styles from the measurement', async () => {
+  const { buildContent } = await import('../src/core/init.mjs');
+  const flagged = (options) => rowsOf(buildContent({ title: 'T', withRows: true, ...options }))
+    .filter((row) => row.sampleFromMeasured)
+    .map((row) => row.measureId);
+  assert.deepEqual(flagged({ measure: true, tailwind: true }), ['h1', 'h2']);
+  assert.deepEqual(flagged({ measure: true, tailwind: false }), []);
+  assert.deepEqual(flagged({ measure: false, tailwind: true }), []);
 });
 
 test('the date of the content file can be given', async () => {
@@ -393,8 +404,9 @@ test('--dry-run prints both files and writes nothing', (t) => {
   const before = snapshot(dir);
   const result = init(dir, '--dry-run');
   assert.deepEqual(snapshot(dir), before);
-  assert.match(result.stdout, /would write design\/specimen\.config\.json/);
-  assert.match(result.stdout, /would write design\/specimen-content\.json/);
+  assert.equal(fs.existsSync(path.join(dir, 'docs')), false);
+  assert.match(result.stdout, /would write docs\/design\/specimen\.config\.json/);
+  assert.match(result.stdout, /would write docs\/design\/specimen-content\.json/);
   assert.match(result.stdout, /"storagePrefix": "acme-co-design-specimen"/);
   assert.match(result.stdout, /"Base elements"/);
 });
@@ -424,7 +436,7 @@ test('existing files are kept byte for byte and the missing one is written', (t)
 
     const before = snapshot(dir);
     const again = init(dir);
-    assert.doesNotMatch(again.stdout, /wrote design/);
+    assert.doesNotMatch(again.stdout, /wrote docs/);
     assert.deepEqual(snapshot(dir), before);
   }
 });
@@ -432,7 +444,7 @@ test('existing files are kept byte for byte and the missing one is written', (t)
 test('a dangling link where a file would go is kept', (t) => {
   const dir = makeProject(t);
   const target = path.join(path.dirname(dir), 'missing');
-  fs.mkdirSync(path.join(dir, 'design'));
+  fs.mkdirSync(path.join(dir, 'docs/design'), { recursive: true });
   fs.symlinkSync(target, path.join(dir, CONFIG), linkType);
   const result = init(dir);
   assert.ok(result.stdout.includes(`kept ${CONFIG}`), result.stdout);
@@ -447,7 +459,7 @@ test('a file that appears just before the write is kept', async (t) => {
   const mkdir = fs.mkdirSync;
   const mock = t.mock.method(fs, 'mkdirSync', (...args) => {
     mkdir(...args);
-    fs.writeFileSync(path.join(dir, CONFIG), 'theirs');
+    if (args[0] === path.join(dir, 'docs', 'design')) fs.writeFileSync(path.join(dir, CONFIG), 'theirs');
   });
   try {
     await initAction({ root: dir, quiet: true });
@@ -460,7 +472,7 @@ test('a file that appears just before the write is kept', async (t) => {
 
 test('a failed write removes only what this run created', async (t) => {
   const { initAction } = await import('../src/commands/init.js');
-  for (const existing of [{}, { 'design/notes.txt': 'mine' }]) {
+  for (const existing of [{}, { 'docs/notes.txt': 'mine' }, { 'docs/design/notes.txt': 'mine' }]) {
     const dir = makeProject(t, existing);
     const before = snapshot(dir);
     const write = fs.writeFileSync;
@@ -484,15 +496,80 @@ test('init refuses a project it cannot set up', (t) => {
   assertRefused(makeProject(t, { 'package.json': undefined }), /No package\.json/);
   assertRefused(makeProject(t, { 'package.json': { name: 'case' } }), /react/);
   assertRefused(makeProject(t, { 'src/index.css': undefined, 'web/a.js': '' }), /No code folder/);
-  assertRefused(makeProject(t, { design: 'a file' }), /not a real folder/);
 });
 
-test('init refuses a linked design folder', (t) => {
+test('a project without docs/ is set up, then builds and verifies with no flags', (t) => {
   const dir = makeProject(t);
-  const outside = path.join(path.dirname(dir), 'outside');
-  fs.mkdirSync(outside);
-  fs.symlinkSync(outside, path.join(dir, 'design'), linkType);
-  assertRefused(dir, /not a real folder/);
+  const inProject = (command) => spawnSync(process.execPath, [cliPath, command], { cwd: dir, encoding: 'utf8' });
+  for (const command of ['init', 'build', 'verify']) {
+    const result = inProject(command);
+    assert.equal(result.status, 0, `${command}: ${result.stdout}${result.stderr}`);
+  }
+  assert.equal(fs.existsSync(path.join(dir, CONFIG)), true);
+  assert.equal(fs.existsSync(path.join(dir, CONTENT)), true);
+});
+
+test('init leaves the other files of docs/ alone', (t) => {
+  const dir = makeProject(t, { 'docs/notes.md': 'mine' });
+  init(dir);
+  assert.equal(read(dir, 'docs/notes.md'), 'mine');
+  assert.equal(fs.existsSync(path.join(dir, CONFIG)), true);
+  assert.equal(fs.existsSync(path.join(dir, CONTENT)), true);
+});
+
+test('init follows a docs link to a folder inside the project', (t) => {
+  const dir = makeProject(t);
+  fs.mkdirSync(path.join(dir, 'documentation'));
+  fs.symlinkSync(path.join(dir, 'documentation'), path.join(dir, 'docs'), linkType);
+  init(dir);
+  assert.equal(fs.existsSync(path.join(dir, 'documentation', 'design', 'specimen.config.json')), true);
+});
+
+test('init ignores a design entry in the project folder', (t) => {
+  const dir = makeProject(t, { design: 'a file' });
+  init(dir);
+  assert.equal(read(dir, 'design'), 'a file');
+  assert.equal(fs.existsSync(path.join(dir, CONFIG)), true);
+});
+
+test('init refuses a docs that is a file, wherever the page goes', (t) => {
+  const dir = makeProject(t, { docs: 'a file' });
+  assertRefused(dir, /"docs" exists and is not a folder/);
+  assertRefused(dir, /"docs" exists and is not a folder/, '--output', 'page.html');
+});
+
+test('init refuses a docs/design that is a file or a link', (t) => {
+  const message = /"docs\/design" exists and is not a real folder/;
+  const file = makeProject(t, { 'docs/design': 'a file' });
+  assertRefused(file, message);
+  assertRefused(file, message, '--output', 'page.html');
+
+  for (const inside of [true, false]) {
+    const dir = makeProject(t);
+    const target = path.join(inside ? dir : path.dirname(dir), 'elsewhere');
+    fs.mkdirSync(target);
+    fs.mkdirSync(path.join(dir, 'docs'));
+    fs.symlinkSync(target, path.join(dir, 'docs/design'), linkType);
+    assertRefused(dir, message);
+    assertRefused(dir, message, '--output', 'page.html');
+  }
+});
+
+test('init refuses a docs link that leads outside, even with the page elsewhere', (t) => {
+  for (const exists of [true, false]) {
+    const dir = makeProject(t);
+    const outside = path.join(path.dirname(dir), 'outside');
+    if (exists) fs.mkdirSync(outside);
+    fs.symlinkSync(outside, path.join(dir, 'docs'), linkType);
+    assertRefused(dir, /inside the project/, '--output', 'page.html');
+  }
+});
+
+test('init refuses a docs link that points at the project folder itself', (t) => {
+  const dir = makeProject(t);
+  fs.symlinkSync(dir, path.join(dir, 'docs'), linkType);
+  assertRefused(dir, /"docs" exists and is not a folder inside the project/);
+  assertRefused(dir, /"docs" exists and is not a folder inside the project/, '--output', 'page.html');
 });
 
 test('--output must stay inside the project', (t) => {
@@ -586,7 +663,11 @@ test('the generated measurement runs in the browser', async (t) => {
   const built = run('build', '--root', dir);
   assert.equal(built.status, 0, built.output);
   assert.match(built.stdout, /Measured: 3\/6 targets/);
-  assert.match(read(dir, 'docs/design-specimen.generated.html'), /<span>31px<\/span>/);
+  const html = read(dir, 'docs/design-specimen.generated.html');
+  assert.match(html, /<span>31px<\/span>/);
+  // The preflight reset makes a bare heading inherit, so its sample takes the measured styles.
+  assert.match(html, /<div style="font-size: 31px; font-weight: 700[^"]*"><h1>Page heading<\/h1><\/div>/);
+  assert.doesNotMatch(html, /<div style="[^"]*"><button type="button">/);
   const verified = run('verify', '--root', dir);
   assert.equal(verified.status, 0, verified.output);
 });
