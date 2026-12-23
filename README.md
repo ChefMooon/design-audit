@@ -1,152 +1,142 @@
-# tool-name
+# design-audit
 
-A small, domain-neutral Node.js CLI template using Commander and native ES
-modules. The included `greet` command demonstrates a directly testable action
-without imposing a domain model or artifact format.
+design-audit builds and verifies a "design specimen" page for a React web
+project: one HTML file showing the project's colour tokens, typography, icons
+and diagnostics, generated from its source and its built app. `build` writes the
+page; `verify` fails when the committed page is out of date.
+
+It is for React web apps only. Install it once per machine, globally, from a git
+tag, and run it inside a project. It is not listed in the project's
+`package.json` or lockfile. The repository is private and the package is not
+published to npm.
 
 ## Requirements
 
-- Node.js `>=18.0.0`
+- Node.js 22 or later
+- npm
+- Microsoft Edge, used to measure the built app (a project can choose another
+  browser channel with `measure.channel` in its config)
 
-Install dependencies from the project directory:
+## Install and upgrade
+
+| Action | Command |
+|--------|---------|
+| Install | `npm install -g --allow-git=root "github:ChefMooon/design-audit#v0.1.0"` |
+| Check | `da --version`, `npm ls -g design-audit` |
+| Upgrade | the install command with the new tag (it replaces the old version) |
+| Roll back | the install command with the older tag |
+| Remove | `npm uninstall -g design-audit` |
+
+- The private repository is fetched with your existing GitHub credentials. No
+  token is added anywhere.
+- `--allow-git=root` is required by npm 12 and accepted by npm 10.9.8.
+- Global packages belong to one Node.js installation. After switching Node
+  versions with a version manager, run the install command again.
+- Tags are never moved. A fix gets a new tag.
+
+## Daily use
+
+Inside a project, build the app first, then run design-audit:
 
 ```bash
-npm install
+npm run build
+da build     # write the specimen page
+da verify    # or check that the page is up to date
 ```
 
-Runtime dependencies are declared in `package.json`:
+`build` does not check that the built app is current, so run `npm run build`
+before it. `verify` fails when a built app it reads is missing or older than the
+sources.
 
-- `commander` parses commands and options.
-- `env-paths` resolves the platform-appropriate persistent configuration directory.
-- `picocolors` formats operational and error output.
+## Commands
 
-The template has no development dependencies. Testing uses Node.js's native
-`node:test` runner, and package validation uses npm's built-in commands.
+`design-audit` and `da` are the same program. With no command it prints help and
+exits `2`.
 
-## Usage
+| Command | What it does |
+|---------|--------------|
+| `da build` | Generate the design specimen page |
+| `da verify` | Fail if the generated page is out of date, or a configured input has drifted |
+| `da help [command]` | Show help |
 
-### Repository-local development
+`verify` also fails for a configured file that does not exist, a hand-listed
+inline SVG that no longer matches its source, and an inline SVG in the source
+that is not listed.
 
-Run the CLI from this repository before publishing:
+Options of `build` and `verify`:
 
-```bash
-node bin/index.js --help
-node bin/index.js --version
-node bin/index.js greet Ada
-node bin/index.js --quiet greet Ada
-```
+| Option | Meaning |
+|--------|---------|
+| `--root <dir>` | Project folder (default: the current folder) |
+| `--config <file>` | Config file, from the project folder (default: `design/specimen.config.json`) |
+| `--content <file>` | Content file, from the project folder (default: `design/specimen-content.json`) |
+| `--output <file>` | Generated page, from the project folder (default: `output` in the config) |
+| `--skip-measure` | Do not measure the built app in a browser |
+| `--dry-run` | `build` only: show what would change without writing |
 
-This template has no build step. The executable is `bin/index.js`, so it can
-also be run directly:
+`--skip-measure` leaves the measurements out of the page, so for a project that
+configures measurements, use it for both `build` and `verify` or for neither.
 
-```bash
-./bin/index.js greet Ada
-```
+Global options:
 
-On Windows, run `node bin/index.js greet Ada` instead of invoking the file
-through a Unix shell.
+| Option | Meaning |
+|--------|---------|
+| `-h, --help` | Show help |
+| `-V, -v, --version` | Show the version |
+| `-d, --debug` | Enable debug output, including error stacks |
+| `-q, --quiet` | Suppress non-essential output |
 
-To install the unpublished package into another local project, run this from
-the consuming project's directory:
+Setting `DESIGN_AUDIT_DEBUG` to `1`, `true`, `yes` or `on` has the same effect as
+`--debug`.
 
-```bash
-npm install --no-save /path/to/cli-node-commander-template
-npx --no-install tool-name greet Ada
-```
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | Success |
+| `1` | Drift found by `verify`, or a failure |
+| `2` | Usage error |
+| `130` | Interrupted |
 
-The global options are:
+## What the project must provide
 
-- `-h, --help` prints usage information and exits `0`.
-- `-V, -v, --version` prints the package version and exits `0`.
-- `-d, --debug` enables diagnostic output on stderr.
-- `-q, --quiet` suppresses non-essential operational output while preserving
-  primary results on stdout.
+- `design/specimen.config.json`: where the page is written (`output`), which CSS
+  files and code folders to read (`sources`), the token file, preflight CSS and
+  font CSS (`css`), icon packages and SVG folders (`icons`), what to measure
+  (`measure`) and the built app folder (`builtAppDir`, default `dist`).
+- `design/specimen-content.json`: the page's text, such as its title, section
+  headings, typography rows and decisions.
+- Installed dependencies (`npm ci` in the project):
+  - `react`, `react-dom` and every icon package named in the config, when the
+    config lists icon libraries;
+  - `playwright` as a devDependency, when the config asks for measurements;
+  - whatever packages hold the preflight CSS and font CSS the config points to.
+- A built app (`npm run build`).
+- Microsoft Edge.
 
-Primary command results use stdout. Logs, warnings, errors, progress, and debug
-details use stderr. General failures exit `1`; invalid usage exits `2`; an
-interrupted operation exits `130`.
+These packages and files are resolved from the project, using Node.js's normal
+lookup from the project folder. design-audit does not fall back to its own copies
+or to globally installed packages.
 
-Configuration is JSON-only. The project file is `.toolnamerc.json`. The user
-file is `config.json` in the platform-specific directory resolved by
-`env-paths` (AppData on Windows, Application Support on macOS, and XDG config
-paths on Linux). Values are merged in this order:
+## Known limits
 
-`defaults < user < project < environment variables < CLI flags`
+- CSS nesting is not handled: a nested rule is read as a top-level rule or as a
+  garbled selector.
+- `!important` is ignored when picking the winning value, including its reversed
+  order across layers.
+- A dark-scheme query inside a layer still beats an unlayered light `:root`. A
+  browser keeps the light value; design-audit reports the dark one.
+- Tags written inside JavaScript string literals are read as elements.
 
-`TOOLNAME_CONFIG` selects a user configuration file, and `TOOLNAME_DEBUG`
-accepts `1`, `true`, `yes`, or `on`. New artifact-producing code must write
-through `src/generators/atomicWrite.js`, which writes a same-directory
-temporary file and then renames it atomically. Temporary files are registered
-for signal cleanup. SIGINT and SIGTERM print `Operation cancelled by user.`
-and exit `130`.
-
-To make the executable available globally for local development:
-
-```bash
-npm link
-tool-name greet Ada
-```
-
-The global executable is installed in npm's global binary directory (typically
-`%AppData%\\npm` on Windows and `{prefix}/bin` on macOS/Linux). That directory
-must be on `PATH` for `tool-name` to work.
-
-Remove only the global development link with:
-
-```bash
-npm unlink --global tool-name
-```
-
-This does not remove a repository-local installation; remove that installation
-from the consuming project with `npm uninstall tool-name`.
-
-## Adding Commands
-
-Create a module in `src/commands/`, export an action handler that can be tested
-directly, and export a registration function that attaches the command to the
-Commander program. Register the function in `src/cli.js`.
-
-Keep parser specifications and global process wiring in `src/cli.js`. Keep
-actions as orchestration code that receives parsed arguments and resolved
-configuration. Put file-producing or other side-effect-heavy logic in
-`src/generators/`; use atomic writes for every filesystem mutation. The example
-command remains domain-neutral.
-
-## Testing and Publishing
-
-Run the native Node.js test suite:
+## Developing design-audit
 
 ```bash
+npm ci
 npm test
 ```
 
-Inspect the package contents before publishing:
+Tests that need a browser are skipped when Playwright cannot start Microsoft
+Edge. Set `DESIGN_AUDIT_REQUIRE_BROWSER=1` to make that a failure instead. CI sets
+it and runs the tests on Ubuntu and Windows with Node.js 22 and 24.
 
-```bash
-npm pack --dry-run
-```
-
-The GitHub Actions workflow runs `npm ci` and `npm test` on Node.js 18, 20, and
-22 for pushes and pull requests. There are no configured lint, type-check, or
-build scripts in this template; do not document or rely on commands that are
-not present in `package.json`.
-
-The package `files` whitelist includes `bin/`, `src/`, `README.md`, and
-`LICENSE`. Tests, workflows, local configuration, temporary files, and debug
-artifacts are excluded. Publish only after replacing the placeholders:
-
-```bash
-npm publish
-```
-
-## Replacing Placeholders
-
-Before publishing, update all of these values:
-
-- `name` in `package.json`.
-- The `tool-name` executable key in `package.json`.
-- The `# tool-name` heading and all `tool-name` command examples in this file.
-- `TOOLNAME_DEBUG` and `TOOLNAME_CONFIG` if the package name changes.
-- `.toolnamerc.json` and the platform user `config.json` filename if the
-  configuration contract changes.
-- The `[year]` and `[copyright holder]` values in `LICENSE`.
+To try your working tree as the global command, run `npm link` in this
+repository. This is for developing design-audit only: the command then runs
+whatever is in the working tree, not a tagged version.
