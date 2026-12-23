@@ -1,13 +1,13 @@
 ---
 name: design-audit
 type: orc-plan
-status: BLOCKED
+status: COMPLETED
 source_brainstorm: none
 planner: claude-sonnet-5-6/high
 implementer: claude claude-sonnet-5-6/medium
 dispatch: ctx_7ee97adb993d
 created: 2026-12-23
-phases: 5/7
+phases: 7/7
 size: L
 files: 55
 plan_time: n/a
@@ -286,5 +286,18 @@ cost: stage=review harness=antigravity model=gemini-helium/medium time=2m30s usa
 Built P1–P5, uncommitted on main; Captain Holt commits after checking. No fixes needed. Status BLOCKED only because gate G (owner-approved push, tag, global install) precedes P6 and P7.
 Open: CI matrix not run; tag install untested; owner may confirm that bare `da` prints help and exits 2 (recommended: keep); manual checks pending after P6/P7; v0.2.0 candidates listed in entry 2.
 Cost summary: plan n/a (claude-sonnet-5-6/high); implement claude claude-sonnet-5-6/medium 17m52s, session n/a, +1% weekly; review antigravity gemini-helium/medium 2m30s, +0%; total 20m22s. Size L.
+
+### 5. Implementer report: P6 and P7 (2026-12-23)
+STATUS: done (P6, P7). Nothing staged or committed. `<PP>` on dev @ 841aeaa, `<TT>` on dev @ 10565e3.
+DELEGATION: delegated; P6 then P7, each one orc-phase-implementer.
+GATE G (before any change): `da --version` 0.1.0; `npm run build` and `da verify` pass with the copied folders present: PP 23/23, TT 14/14.
+CHECKS P6 (PP): baseline build and design:verify pass; `da build` cmp with before.html identical before any edit; sed-then-cmp proof pass (command text is the only difference); da verify 23/23; design:check, check:deps, lint (0 errors, 1 warning in an unchanged file), npm test 705/705 (88 files, 2 workers), build, git diff --check pass; package-lock unchanged; reference search empty (Grep tool, not rg); clean copy npm ci and build pass.
+CHECKS P7 (TT): baseline pass; identical before any edit; sed-then-cmp proof pass; da verify 14/14, the same 13 unverified-icon notices; typecheck, npm test 1889/1889 (166 files, 2 workers), build, git diff --check pass; package-lock unchanged; rg search empty; clean copy npm ci and build pass.
+FILES (each project): modified package.json (three design:* scripts removed), design/specimen-content.json (PP 3 places, TT 1), docs/design-specimen.generated.html.
+DELETIONS (each project): the 9 files in tools/design-specimen/.
+DEVIATIONS: the phase subagents did not read the projects' VISION.md / STRATEGY.md, which their AGENTS.md files ask for.
+OPEN ISSUES: manual checks pending (Cloudflare Pages preview after dev is pushed; open each page in a browser). Plan risk still applies: pushing the unpushed dev commits publishes the old tool code; owner's call. The clean-copy npm ci printed npm audit advice; no dependencies changed. before.html baselines and clean clones are left in the system temp folder, outside all repos. Frontmatter `phases` not updated (only status was in scope).
+MODELS: claude sonnet, medium; subagents orc-phase-implementer.
+cost: stage=implement harness=claude model=sonnet/medium time=subagents 18m03s usage=n/a
 
 <!-- run-log-end -->
